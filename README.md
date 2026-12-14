@@ -1,6 +1,6 @@
 # @orvono/sdk
 
-Send a custom store's customers, products and orders to Orvono from its server, and check the calls Orvono makes to its webhook.
+Send a custom store's customers, products and orders to Orvono from its server.
 
 It is for a server only. The key writes to your workspace's data: keep it out of any page, app or script a shopper can load.
 
@@ -63,22 +63,6 @@ try {
 ```
 
 One wrong row refuses its whole request, and no request after it is sent.
-
-## The webhook
-
-If you gave Orvono a webhook address, check every call before you act on it. Pass the raw body, not one you parsed:
-
-```ts
-import { verifyWebhook } from "@orvono/sdk";
-
-const event = await verifyWebhook({
-  body: await request.text(),
-  signature: request.headers.get("Orvono-Signature"),
-  secret: process.env.ORVONO_WEBHOOK_SECRET,
-});
-```
-
-It throws an `OrvonoWebhookError` for a call that is not Orvono's or is more than five minutes old: answer 400 and do nothing. The same `event.id` may come twice.
 
 ## Types
 

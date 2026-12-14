@@ -1,7 +1,7 @@
 {
   "name": "@orvono/sdk",
   "version": "0.1.0",
-  "description": "Send a custom store's customers, products and orders to Orvono from its server, and check the webhook calls Orvono makes to it.",
+  "description": "Send a custom store's customers, products and orders to Orvono from its server.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Orvono/orvono-sdk.git"

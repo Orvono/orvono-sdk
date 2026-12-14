@@ -29,13 +29,3 @@ export type Rows = {
 
 /** The fields an update replaces: any of a row's but its id. */
 export type Fields<SomeRow> = Partial<Omit<SomeRow, "id">>;
-
-/** A call Orvono made to the store's webhook, once its signature is checked. */
-export type WebhookEvent = {
-  /** The same id may come twice. */
-  id: string;
-  /** `customer.create`, `customer.subscribed` or `customer.unsubscribed`. */
-  type: string;
-  created_at: string;
-  [field: string]: unknown;
-};

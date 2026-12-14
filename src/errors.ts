@@ -29,8 +29,3 @@ export class OrvonoApiError extends Error {
     this.route = route;
   }
 }
-
-/** A webhook call that is not Orvono's, or is too old to take. */
-export class OrvonoWebhookError extends Error {
-  override name = "OrvonoWebhookError";
-}
