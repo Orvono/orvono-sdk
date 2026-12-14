@@ -1,0 +1,36 @@
+{
+  "name": "@orvono/sdk",
+  "version": "0.1.0",
+  "description": "Send a custom store's customers, products and orders to Orvono from its server, and check the webhook calls Orvono makes to it.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Orvono/orvono-sdk.git"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "node --test",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  }
+}
