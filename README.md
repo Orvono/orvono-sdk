@@ -83,6 +83,38 @@ A row's fields are named as the API names them, and its type says which there ar
 
 The rest is in `node_modules/@orvono/schema/README.md`: what each field you leave out becomes, the formats, and the objects a row holds, an address or a line of an order.
 
+### A product's price and stock
+
+A product has no price of its own: its price and SKU are its variants'. A product with no options still sends one variant, and the product's own id is a fine id for it.
+
+Stock is counted in one place, and the product's `inventory_tracking` says which. Send the count there and nowhere else:
+
+| `inventory_tracking` | The product's `inventory_quantity` | Each variant |
+| --- | --- | --- |
+| `"variant"` | null or left out | `tracks_inventory: true` and its own `inventory_quantity` |
+| `"product"` | the one count for the whole product | `tracks_inventory: false`, no `inventory_quantity` |
+| `"none"` | null or left out | `tracks_inventory: false`, no `inventory_quantity` |
+
+```ts
+// A product with no options: one variant, which carries the price and the stock
+await orvono.products.create({
+  id: "7",
+  title: "Linen shirt",
+  inventory_tracking: "variant",
+});
+await orvono.productVariants.create({
+  id: "7",
+  product_id: "7",
+  price: 59,
+  tracks_inventory: true,
+  inventory_quantity: 12,
+});
+```
+
+- A product sent with an `inventory_quantity` and an `inventory_tracking` other than `"product"` is refused with a 400 that names `inventory_quantity`. Sending the same count on the product and on its variant is the usual cause. The types do not catch it: the API does.
+- The `total_inventory` you read back on a product comes from that one place: the sum of the counts of its variants that keep one for `"variant"`, the product's own count for `"product"`, and null for `"none"`. The two are never added.
+- A field left out keeps the value Orvono holds. If a product was sent with a count before and its variants keep the counts now, send `inventory_quantity: null` once to clear it.
+
 ## Send one change
 
 For what should reach Orvono at once, a paid order for example, call the API when it happens:
