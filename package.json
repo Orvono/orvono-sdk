@@ -1,12 +1,33 @@
 {
   "name": "@orvono/sdk",
-  "version": "0.1.0",
+  "version": "0.0.1",
   "description": "Send a custom store's customers, products and orders to Orvono from its server.",
+  "keywords": [
+    "orvono",
+    "sdk",
+    "api",
+    "api-client",
+    "email-marketing",
+    "sms-marketing",
+    "marketing-automation",
+    "ecommerce",
+    "customers",
+    "orders",
+    "products",
+    "typescript"
+  ],
+  "homepage": "https://orvono.com",
+  "bugs": {
+    "url": "https://github.com/Orvono/orvono-sdk/issues"
+  },
+  "author": "Orvono ehf. (https://orvono.com)",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Orvono/orvono-sdk.git"
   },
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -32,5 +53,9 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "typescript": "^5.9.0"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@orvono/schema": "^0.1.1"
   }
 }
