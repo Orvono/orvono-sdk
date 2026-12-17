@@ -1,6 +1,6 @@
 {
   "name": "@orvono/sdk",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Send a custom store's customers, products and orders to Orvono from its server.",
   "keywords": [
     "orvono",
