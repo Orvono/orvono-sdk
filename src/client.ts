@@ -25,7 +25,7 @@ const DEFAULT_BASE_URL = "https://app.orvono.com";
 /** The path every route of the API sits under. */
 const API_PATH = "/api/v1";
 
-/** The most a body may be. The API answers 413 beyond it (orvono-api 0003). */
+/** The most a body may be. The API answers 413 beyond it. */
 const MAX_BODY_BYTES = 4_000_000;
 
 /** The seconds to wait after a 429 that names none. */
@@ -201,7 +201,7 @@ export class Orvono {
 /**
  * The workspace's store. It has two routes, a read and an update: a
  * workspace has one store, made in Orvono with the workspace, so there is
- * none to make, list or delete, and no id to name (orvono-api 0013).
+ * none to make, list or delete, and no id to name.
  */
 export class Store {
   readonly #transport: Transport;
@@ -308,11 +308,14 @@ export class EmailEvents {
    *   const { data, error, hasMore, nextCursor } =
    *     await orvono.emailEvents.get({ since });
    *
-   * - `since` is an ISO timestamp, or the `nextCursor` of the read before:
-   *   every page names one, the last too, so keep it for the next read.
-   * - An event can be answered twice: the last of a page begins the next,
-   *   and a new read begins a little before the last one ended, for events
-   *   that arrive late. Keep each by its `event_id`.
+   * - `since` is an ISO timestamp, and only where a first read begins. Every
+   *   page names a `nextCursor`, the last too: keep it, and read on from it
+   *   with `.cursor(nextCursor)`, in the next run as well.
+   * - A `nextCursor` is not a timestamp and `since` does not take one. With
+   *   a cursor, `since` is not read.
+   * - An event can be answered twice: a new read begins a little before the
+   *   last one ended, for events that arrive late. Keep each by its
+   *   `event_id`.
    * - An event names its email by `email_id`. `recipients.get()` says which
    *   customer that email was sent to.
    * - Opens and clicks made by a mail scanner are left out. What it answers
@@ -339,9 +342,10 @@ export class AttributedOrders {
   }
 
   /**
-   * Reads the orders Orvono counts for a campaign or an automation, each the
-   * whole order with its `attribution`. Add filters to what it gives, as to
-   * `orders.get()`, and await it:
+   * Reads the orders Orvono counts for a campaign or an automation, the
+   * newest first by `created_at`, each the whole order with its
+   * `attribution`. Add filters to what it gives, as to `orders.get()`, and
+   * await it:
    *
    *   const { data, error, hasMore, nextCursor } = await orvono.attributedOrders
    *     .get()
@@ -406,7 +410,12 @@ export class Resource<Key extends ResourceKey> {
     );
   }
 
-  /** Replaces the fields sent, each whole, and touches no other. */
+  /**
+   * Replaces the fields sent, each whole, and touches no other.
+   *
+   * - It never makes a row: an id Orvono holds no row for is refused with a
+   *   404. `create` makes one, and changes the one that exists.
+   */
   async update(
     id: string,
     fields: Fields<Tables[TableOf<Key>]["write"]>,

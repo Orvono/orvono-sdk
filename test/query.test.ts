@@ -185,10 +185,13 @@ test("campaigns, their recipients and email events are read by their own routes"
     type: "open",
     timestamp: "2026-12-01T10:05:00.000Z",
   };
+  // What the API names as where a page of events stops: not a timestamp.
+  const eventsCursor = "eyJ0aW1lc3RhbXAiOiIyMDI2LTEyLTAxVDEwOjA1OjAwLjAwMFoifQ";
   const { orvono, sent } = clientWith([
     json(200, page([campaign])),
     noRows,
-    json(200, page([event], false, "2026-12-01T10:05:00.000Z")),
+    json(200, page([event], false, eventsCursor)),
+    noRows,
     noRows,
   ]);
 
@@ -198,10 +201,12 @@ test("campaigns, their recipients and email events are read by their own routes"
     since: "2026-12-01T00:00:00.000Z",
   });
   await orvono.emailEvents.get();
+  // The next run reads on from the cursor, which is sent as `cursor` and not as `since`.
+  await orvono.emailEvents.get().cursor(events.nextCursor ?? "");
 
   // The last page of events still names where the next read begins.
   assert.equal(events.hasMore, false);
-  assert.equal(events.nextCursor, "2026-12-01T10:05:00.000Z");
+  assert.equal(events.nextCursor, eventsCursor);
   assert.equal(events.data?.[0]?.type, "open");
   assert.deepEqual(
     sent.map((url) => url.pathname.split("/v1/")[1] + url.search),
@@ -210,6 +215,7 @@ test("campaigns, their recipients and email events are read by their own routes"
       `recipients/get?campaign_id=${campaign.campaign_id}&limit=5000`,
       "email_events/get?since=2026-12-01T00%3A00%3A00.000Z",
       "email_events/get",
+      `email_events/get?cursor=${eventsCursor}`,
     ],
   );
 });

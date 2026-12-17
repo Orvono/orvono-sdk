@@ -48,7 +48,8 @@
     "typecheck": "tsc",
     "test": "node --test",
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+    "prepublishOnly": "npm run typecheck && npm test && npm run build",
+    "release": "sh -c 'npm version \"${1:-patch}\" && npm publish' --"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

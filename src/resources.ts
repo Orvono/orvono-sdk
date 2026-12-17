@@ -6,9 +6,7 @@
  * - `bulkLimit` is the most rows the API takes in one bulk request. A bulk
  *   call here is cut to it, so a request is never refused for its length.
  *
- * The API's own list is `functions/orvono-api/apiResources.ts` in
- * ai-dashboard-ui. This one is to come from the OpenAPI document with the
- * types (orvono-api 0011).
+ * The limits are the API's own: one that changes there has to change here.
  */
 export const RESOURCES = {
   customers: { path: "customers", bulkLimit: 2000 },

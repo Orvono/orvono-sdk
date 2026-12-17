@@ -122,7 +122,7 @@ const { data: store } = await orvono.store.get(); // null when there is no store
 Its fields are `name`, `email`, `phone`, `url`, `currency`, `timezone`, `money_format` and `address`. `currency` has to be an ISO 4217 code: every price is read in it.
 
 - A `create` with an id that exists changes it, so it is safe to send twice.
-- An `update` replaces the fields it is given and touches no other.
+- An `update` replaces the fields it is given and touches no other. It never makes a row: an id Orvono holds no row for is refused with a 404.
 - A bulk call is cut into as many requests as the API's limits ask for and sent one after another.
 - Send an id once in a bulk call: two rows with the same id in one request are refused with a 400 that names the second.
 - A request the API asks to have again is sent again: after a 429 when `Retry-After` says, and after a 500, a 503, a 504 or no answer in 60 seconds, three times at most. [How long a call may take](#how-long-a-call-may-take) says how to change that.
@@ -213,7 +213,7 @@ const events = await orvono.emailEvents.get({
 });
 // events.data: [{ event_id, email_id, type: "open" | "click" | "unsubscribe", timestamp }]
 
-// The orders a campaign or an automation won, each the whole order and what won it
+// The orders a campaign or an automation won, the newest first, each the whole order and what won it
 const won = await orvono.attributedOrders
   .get()
   .gte("created_at", "2026-12-01T00:00:00.000Z");
@@ -228,27 +228,27 @@ const won = await orvono.attributedOrders
 - An attributed order is the whole order, as `orders.get()` answers it, with its `attribution`: `entity_type` is `"campaign"` or `"automation"`, `entity_id` its id (a campaign's is its `campaign_id`), `entity_name` what it is called (null when it was deleted since), `channel` is `"email"` or `"sms"`, and `type` what of the message won the order: `"open"`, `"click"`, `"sent"` or `"delivery"`.
 - `attributedOrders.get()` takes the filters of `orders.get()`, on the order's own columns and not on `attribution`. An order is in it some minutes after it is paid, not at once.
 
-To keep up with events, read from where the read before ended. Every page of events names it as its `nextCursor`, the last one too:
+To keep up with events, read from where the read before ended. Every page of events names it as its `nextCursor`, the last one too: keep it, and give it to `.cursor()` in the next run.
 
 ```ts
-let since = await loadSince(); // undefined on the first run: from the start
+// From the start. `get({ since })` begins a first run at a timestamp instead
+const events = orvono.emailEvents.get();
+let cursor = await loadCursor(); // undefined on the first run
 
 for (;;) {
-  const { data, error, hasMore, nextCursor } = await orvono.emailEvents.get({
-    since,
-  });
+  if (cursor != null) events.cursor(cursor);
+  const { data, error, hasMore, nextCursor } = await events;
   if (error) throw error;
   await saveEvents(data); // keyed by event_id
-  if (nextCursor == null || nextCursor === since) break;
-  since = nextCursor;
+  cursor = nextCursor ?? cursor;
   if (!hasMore) break;
 }
 
-await storeSince(since);
+await storeCursor(cursor);
 ```
 
-- **An event can be answered twice**: the last of a page begins the next, and a read begins a little before the one before it ended, for events that arrive late. Store each by its `event_id`, so that the second writes over the first.
-- A `nextCursor` that is the `since` it was read with means the page cannot be read past at this `limit`: read with a larger one.
+- A `nextCursor` is to be given back as it came, to `.cursor()`. It is not a timestamp, and `since` does not take one. With a cursor, `since` is not read.
+- **An event can be answered twice**: a run begins a little before the one before it ended, for events that arrive late. Store each by its `event_id`, so that the second writes over the first.
 
 ## Sync a whole store
 
@@ -326,6 +326,7 @@ rows.3.inventory_tracking: Invalid option: expected one of "none"|"product"|"var
 | --- | --- | --- |
 | 400 | A row, a field or a filter is wrong | Change what the message names. It is not sent again |
 | 401 | The key is unknown or revoked | Set `ORVONO_API_KEY` to a key of the workspace |
+| 404 | An `update` named an id Orvono holds no row for | Send the row with `create`, which makes it |
 | 409 | The store is synced from Shopify, or the workspace has no store yet | Only `get` and `ids` work for a Shopify store: change the data in Shopify. Or save the store's details in Orvono first |
 | 413 | One row is over 4 MB | Send a smaller row |
 | 429 | Too many requests | A wait of two minutes or less was already made and the request sent again. A longer one, the limit of a day, is answered at once: stop, and start again after `retryAfterSeconds` |

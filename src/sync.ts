@@ -13,10 +13,9 @@ const SMALL_DELETE = 50;
 const DEFAULT_MAX_DELETE_SHARE = 0.2;
 
 /**
- * The order the resources are synced in, after the store itself: the Shopify
- * connector's (`syncShopifyStore.ts`), with the products of a collection after the
- * collections and the codes of a discount after the discounts, where the
- * connector syncs them together.
+ * The order the resources are synced in, after the store itself: the order
+ * Orvono syncs a Shopify store in, with the products of a collection after
+ * the collections and the codes of a discount after the discounts.
  *
  * - No sync needs what another wrote: a row names another by id, whether or
  *   not that one is in yet. The order is only the same for every store.
