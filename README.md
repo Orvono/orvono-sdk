@@ -12,6 +12,14 @@ Node 22 or later. ESM. Its one dependency is `@orvono/schema`, which the types o
 
 ## Start
 
+1. First, make a key on the API page in Orvono
+
+2. Create an .env file and store the API key in it, never write a key into code or a log.:
+```
+ORVONO_API_KEY=your-api-key
+```
+
+3. Then you can create a Orvono client like this:
 ```ts
 import { Orvono } from "@orvono/sdk";
 
@@ -29,7 +37,7 @@ if (error != null) throw error;
 const annas = data;
 ```
 
-- Make a key on the API page in Orvono and set it as `ORVONO_API_KEY`. `new Orvono({ apiKey })` takes one from anywhere else. Never write a key into code or a log.
+- The client calls `https://app.orvono.com` by default. If you need to make it call a different address, you can pass it in the constructor `new Orvono({ baseUrl: "http://localhost:3000" })`. No environment variable sets it, so a client made without `baseUrl` always calls the public address.
 - **No call throws for what the API did.** Every call answers an `error`: null when it worked, and otherwise an object whose `message` says what to change. Check it after every call: see [Errors](#errors).
 - Every example below uses this `orvono`.
 
@@ -80,6 +88,9 @@ A row's fields are named as the API names them, and its type says which there ar
 - An amount is a number in the order's currency, not text: `49.9`.
 - A phone is a full international number: `"+3546123456"`.
 - A row refers to another by its id: a variant's `product_id` is the `id` you sent the product with.
+- A consent's `state` is `"subscribed"`, `"pending"`, `"not_subscribed"` or `"unsubscribed"`. Orvono sends marketing only to `"subscribed"`. Someone who never agreed is `"not_subscribed"`; `"unsubscribed"` is someone who agreed once and took it back.
+- An order's `total_price` is what the order is worth now, with refunds taken off: a fully refunded order has `total_price: 0`, and `total_refunded` holds what was paid back.
+- A variant's `compare_at_price` is the price before a mark-down. Send null when the variant is not on sale.
 
 The rest is in `node_modules/@orvono/schema/README.md`: what each field you leave out becomes, the formats, and the objects a row holds, an address or a line of an order.
 
@@ -95,25 +106,27 @@ Stock is counted in one place, and the product's `inventory_tracking` says which
 | `"product"` | the one count for the whole product | `tracks_inventory: false`, no `inventory_quantity` |
 | `"none"` | null or left out | `tracks_inventory: false`, no `inventory_quantity` |
 
+If your store keeps one count for each product, use `"product"`. Use `"variant"` when each option, a size or a colour, has a count of its own.
+
 ```ts
-// A product with no options: one variant, which carries the price and the stock
+// A product with no options: the count on the product, the price on its one variant
 await orvono.products.create({
   id: "7",
   title: "Linen shirt",
-  inventory_tracking: "variant",
+  inventory_tracking: "product",
+  inventory_quantity: 12,
 });
 await orvono.productVariants.create({
   id: "7",
   product_id: "7",
   price: 59,
-  tracks_inventory: true,
-  inventory_quantity: 12,
+  tracks_inventory: false,
 });
 ```
 
 - A product sent with an `inventory_quantity` and an `inventory_tracking` other than `"product"` is refused with a 400 that names `inventory_quantity`. Sending the same count on the product and on its variant is the usual cause. The types do not catch it: the API does.
 - The `total_inventory` you read back on a product comes from that one place: the sum of the counts of its variants that keep one for `"variant"`, the product's own count for `"product"`, and null for `"none"`. The two are never added.
-- A field left out keeps the value Orvono holds. If a product was sent with a count before and its variants keep the counts now, send `inventory_quantity: null` once to clear it.
+- A field left out keeps the value Orvono holds. If a count was sent in the other place before, send `inventory_quantity: null` there once to clear it.
 
 ## Send one change
 
@@ -154,6 +167,7 @@ const { data: store } = await orvono.store.get(); // null when there is no store
 Its fields are `name`, `email`, `phone`, `url`, `currency`, `timezone`, `money_format` and `address`. `currency` has to be an ISO 4217 code: every price is read in it.
 
 - A `create` with an id that exists changes it, so it is safe to send twice.
+- A field left out of a `create` or a `bulkUpsert` keeps the value Orvono holds, unless the field has a default. To clear a field, send null.
 - An `update` replaces the fields it is given and touches no other. It never makes a row: an id Orvono holds no row for is refused with a 404.
 - A bulk call is cut into as many requests as the API's limits ask for and sent one after another.
 - Send an id once in a bulk call: two rows with the same id in one request are refused with a 400 that names the second.
@@ -362,7 +376,7 @@ rows.3.inventory_tracking: Invalid option: expected one of "none"|"product"|"var
 | 409 | The store is synced from Shopify, or the workspace has no store yet | Only `get` and `ids` work for a Shopify store: change the data in Shopify. Or save the store's details in Orvono first |
 | 413 | One row is over 4 MB | Send a smaller row |
 | 429 | Too many requests | A wait of two minutes or less was already made and the request sent again. A longer one, the limit of a day, is answered at once: stop, and start again after `retryAfterSeconds` |
-| 500, 502, 503, 504 | Orvono could not answer | A 500, a 503 and a 504 were already sent again three times. A 502 is not sent again: Orvono could not store the write, and the same request would fare no better at once. Send it again later |
+| 500, 502, 503, 504 | Orvono could not answer | A 500, a 503 and a 504 were already sent again three times. A 502 is not sent again: Orvono could not store the write, and the same request would fare no better at once. Send it again later. The message never says the cause. It ends with a line `Reference: <id>`: if the error stays, send that id to Orvono |
 | `null` | No answer in 60 seconds, three times over. Or an answer that began and did not arrive whole in that time, which is not sent again | Send it again later |
 
 - A `get` and an `ids` count toward 60 requests a minute and 2000 a day for the workspace, all its keys together. Read large tables with `.limit(5000)` to use fewer. A `sync` makes one `ids` for each resource it is given a function for.
